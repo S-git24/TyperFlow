@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Press Start 2P', cursive;
+            transition: background-color 0.5s ease-in-out;
+        }
+
+        .gradient-bg {
+            background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05) 2px, transparent 2px, transparent 10px), linear-gradient(135deg, #1f2937, #000000);
+            min-height: 100vh;
+        }
+        
+        .arcade-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        .typing-text-container {
+            min-height: 12rem;
+            line-height: 1.75;
+            position: relative;
+            overflow-wrap: break-word; /* This is the new property */
+            hyphens: auto; /* A nice to have property */
+        }
+
+        /* Hide the default input caret */
+        .typing-text-area:focus {
+            outline: none;
+            cursor: none;
+        }
+        
+        .cursor-arrow {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 10px solid #fff; /* White upside-down triangle */
+            transform: translateX(-50%);
+            transition: left 0.1s linear, top 0.1s linear;
+        }
+
+        /* Set a consistent font for all text elements that should be arcade-style */
+        h1, h2, h3, p, label, button, select, input, .text-xl, .text-3xl, .text-lg, .text-2xl, .text-4xl {
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        /* Adjust specific element font sizes for readability if needed, but per request, keeping them the same for now */
+        
+        @keyframes fill-loading-bar {
+            from { width: 0%; }
+            to { width: 100%; }
+        }
+
+        .loading-bar-fill {
+            animation: fill-loading-bar 5s linear forwards;
+        }
+        .text-glow {
+            text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 6px #fff;
+        }
+    </style>
+</head>
+<body class="gradient-bg flex items-center justify-center p-4">
+
+    <!-- Main Container -->
+    <div id="main-container" class="w-full max-w-4xl">
+
+        <!-- Header -->
+        <header class="absolute top-4 left-4 right-4 flex justify-between items-center text-gray-300">
+            <h1 class="text-xl font-bold arcade-font"></h1>
+            <nav class="hidden md:flex space-x-6">
+                <a href="#" id="about-btn" class="hover:text-gray-100 transition-colors">About</a>
+                <a href="#" id="leaderboard-btn" class="hover:text-gray-100 transition-colors">Leaderboard</a>
+            </nav>
+        </header>
+
+        <!-- Landing Page -->
+        <div id="landing-page" class="w-full text-center p-8 transition-opacity duration-500 ease-in-out">
+            <div class="flex items-center justify-between max-w-5xl mx-auto md:space-x-12">
+                <div class="hidden md:block flex-1 text-left text-gray-300">
+                    <h2 class="text-3xl font-bold arcade-font">ASTHRA 10.0</h2>
+                </div>
+                <div class="bg-white/80 backdrop-blur-sm p-12 rounded-3xl shadow-xl max-w-xl mx-auto flex flex-col items-center justify-center space-y-8">
+                    <div class="text-center">
+                        <h1 class="text-black text-6xl font-bold arcade-font mb-4">TYPER FLOW</h1>
+                        <h2 class="text-2xl font-bold arcade-font text-gray-800 mb-2">Welcome! <br> Please Enter the Details and Test Your Speeds!</h2>
+                        <p class="text-gray-600 mb-8">Enter your details to begin your typing journey.</p>
+                        <div class="flex flex-col space-y-4">
+                            <input id="user-name" type="text" placeholder="Your Name" class="p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-300 transition-all">
+                            <input id="user-branch" type="text" placeholder="Your Branch/Department" class="p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-300 transition-all">
+                            <div class="flex flex-col md:flex-row justify-center items-center space-y-4 md:space-y-0 md:space-x-4">
+                                <label class="text-gray-600">Select Difficulty:</label>
+                                <select id="difficulty-select" class="p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-300 transition-all">
+                                    <option value="easy">Easy</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="hard">Hard</option>
+                                </select>
+                            </div>
+                            <button id="start-btn" class="w-full py-3 px-6 text-white font-semibold rounded-xl bg-purple-500 hover:bg-purple-600 transition-colors shadow-lg">Start Typing</button>
+                            <p id="error-message" class="text-red-500 text-sm hidden">Please provide both your name and branch.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="hidden md:block flex-1 text-right text-gray-300">
+                    <h2 class="text-3xl font-bold arcade-font">SJCET PALAI</h2>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Loading Screen -->
+        <div id="loading-page" class="w-full text-center p-8 transition-opacity duration-500 ease-in-out hidden opacity-0">
+            <div class="max-w-xl mx-auto">
+                <h1 class="text-6xl font-bold arcade-font text-white mb-8 text-glow">TYPER FLOW</h1>
+                <div class="w-full h-4 bg-gray-700 rounded-full mb-8">
+                    <div id="loading-bar" class="h-4 bg-purple-500 rounded-full transition-all duration-1000 ease-linear" style="width: 0%;"></div>
+                </div>
+                <div class="bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-xl mt-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">RULES</h2>
+                    <p class="text-lg text-gray-600">
+                        This test measures your typing speed and accuracy. Type the text as it appears.
+                        A green letter is correct, a red letter is incorrect.
+                        Your timer will pause if you click away from the text box.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Typing Interface -->
+        <div id="typing-interface" class="w-full p-8 transition-opacity duration-500 ease-in-out hidden opacity-0">
+            <div class="max-w-3xl mx-auto text-center">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="text-2xl font-semibold text-gray-700" id="timer">00:00</div>
+                    <div class="text-2xl font-semibold text-gray-700" id="wpm-display">WPM: --</div>
+                    <div class="text-2xl font-semibold text-gray-700" id="accuracy-display">Acc: --%</div>
+                </div>
+                <div class="bg-black/90 backdrop-blur-sm p-8 rounded-3xl shadow-xl">
+                    <div id="typing-text-area" class="typing-text-container text-white text-2xl text-left cursor-text" tabindex="0"></div>
+                </div>
+                <div class="mt-8 flex justify-center space-x-4">
+                    <button id="new-text-btn" class="py-2 px-4 rounded-xl text-gray-600 border border-gray-300 hover:bg-gray-100 transition-colors">New Text</button>
+                    <button id="change-difficulty-btn" class="py-2 px-4 rounded-xl text-gray-600 border border-gray-300 hover:bg-gray-100 transition-colors">Change Difficulty</button>
+                    <button id="restart-btn" class="py-2 px-4 rounded-xl text-gray-600 border border-gray-300 hover:bg-gray-100 transition-colors">Restart Test</button>
+                    <button id="quit-btn" class="py-2 px-4 rounded-xl text-red-500 border border-red-300 hover:bg-red-50 transition-colors">Quit</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Page -->
+        <div id="results-page" class="w-full p-8 transition-opacity duration-500 ease-in-out hidden opacity-0">
+            <div class="max-w-3xl mx-auto text-center">
+                <div class="bg-black/90 backdrop-blur-sm p-8 rounded-3xl shadow-xl mb-8">
+                    <h2 id="results-title" class="text-4xl font-bold arcade-font text-white mb-2">Test Complete!</h2>
+                    <p id="results-message" class="text-gray-300 arcade-font italic">Great job, <span class="text-purple-500"></span> from <span class="text-purple-500"></span>! Keep practicing to improve your speed and accuracy.</p>
+                </div>
+                <p class="text-gray-600 mb-8">Here are your results.</p>
+                <div class="flex flex-col md:flex-row space-y-8 md:space-y-0 md:space-x-8">
+                    <!-- Main Metrics Card -->
+                    <div class="bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-xl flex-1 flex flex-col items-center space-y-6">
+                        <div class="text-center">
+                            <div id="final-wpm" class="text-6xl font-extrabold text-purple-500">72</div>
+                            <div class="text-gray-600">Words Per Minute</div>
+                        </div>
+                        <div class="text-center">
+                            <div id="final-accuracy" class="text-5xl font-extrabold text-green-500">98.5%</div>
+                            <div class="text-gray-600">Accuracy</div>
+                        </div>
+                        <div class="text-center">
+                            <div id="final-time" class="text-4xl font-extrabold text-blue-500">01:15</div>
+                            <div class="text-gray-600">Time Taken</div>
+                        </div>
+                    </div>
+                    <!-- Detailed Breakdown Card -->
+                    <div class="bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-xl flex-1 flex flex-col items-center">
+                        <h3 class="text-2xl font-bold text-gray-700 mb-4">Detailed Breakdown</h3>
+                        <div class="w-full text-left space-y-2">
+                            <p class="text-lg text-gray-600">Words Typed: <span id="words-typed" class="font-semibold text-gray-800">0</span></p>
+                            <p class="text-lg text-gray-600">Correct Words: <span id="correct-words" class="font-semibold text-gray-800">0</span></p>
+                            <p class="text-lg text-gray-600">Incorrect Words: <span id="incorrect-words" class="font-semibold text-gray-800">0</span></p>
+                            <p class="text-lg text-gray-600">Errors: <span id="errors-count" class="font-semibold text-gray-800">0</span></p>
+                        </div>
+                        <canvas id="accuracy-chart" class="mt-6 w-32 h-32"></canvas>
+                    </div>
+                </div>
+                <div class="mt-8 flex justify-center space-x-4">
+                    <button id="try-again-btn" class="py-3 px-6 text-white font-semibold rounded-xl bg-purple-500 hover:bg-purple-600 transition-colors shadow-lg">Try Again</button>
+                    
+                    <button id="leaderboard-btn-results" class="py-3 px-6 rounded-xl text-gray-600 border border-gray-300 hover:bg-gray-100 transition-colors">View Leaderboard</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard Page -->
+        <div id="leaderboard-page" class="w-full p-8 transition-opacity duration-500 ease-in-out hidden opacity-0">
+            <div class="max-w-3xl mx-auto text-center">
+                <div class="bg-black/90 backdrop-blur-sm p-8 rounded-3xl shadow-xl">
+                    <h2 class="text-4xl font-bold arcade-font text-white mb-8">Leaderboard</h2>
+                    <div class="flex flex-col md:flex-row justify-center mb-8 space-y-4 md:space-y-0 md:space-x-4">
+                        <button id="leaderboard-back-btn" class="py-2 px-4 rounded-xl text-gray-300 border border-gray-500 hover:bg-gray-800 transition-colors">Go Back</button>
+                        <button id="clear-board-btn" class="py-2 px-4 rounded-xl text-red-500 border border-red-500 hover:bg-red-900 transition-colors">Clear Board</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-gray-300 arcade-font">
+                            <thead>
+                                <tr class="bg-gray-800">
+                                    <th class="p-4 text-left">Rank</th>
+                                    <th class="p-4 text-left">Name</th>
+                                    <th class="p-4 text-left hidden md:table-cell">Branch/Dept</th>
+                                    <th class="p-4 text-left">WPM</th>
+                                    <th class="p-4 text-left">Accuracy</th>
+                                    <th class="p-4 text-left">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboard-list">
+                                <!-- Leaderboard entries will be dynamically inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- About Modal -->
+    <div id="about-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white p-8 rounded-3xl shadow-xl max-w-lg w-full text-center arcade-font relative">
+            <h2 class="text-xl font-bold text-gray-800 mb-2">ABOUT</h2>
+            <p class="text-sm text-gray-600 mb-2 mt-4">
+                This is a minimalist, focus-oriented typing test application designed to help you improve your typing speed and accuracy.
+            </p>
+            <div class="mt-4 text-sm text-gray-600 text-left">
+                <p>CO-ORDINATORS: SAI KRISHNA P, PRANAV WILSON</p>
+                <p class="mt-2">DEPARTMENT: ARTIFICIAL INTELLIGENCE AND DATA SCIENCE</p>
+            </div>
+            <button id="close-modal-btn" class="mt-8 py-2 px-6 text-gray-600 border border-gray-300 hover:bg-gray-100 rounded-xl transition-colors">Close</button>
+        </div>
+    </div>
+
+    <!-- Password Modal -->
+    <div id="password-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white p-8 rounded-3xl shadow-xl max-w-sm w-full text-center arcade-font relative">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Enter Password to Clear</h2>
+            <input type="password" id="password-input" class="w-full p-3 rounded-xl border border-gray-300 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 transition-all mb-4" placeholder="Enter Password">
+            <p id="password-error" class="text-red-500 text-sm mb-4 hidden">Incorrect password. Please try again.</p>
+            <div class="flex justify-center space-x-4">
+                <button id="confirm-clear-btn" class="py-2 px-6 text-white font-semibold rounded-xl bg-purple-500 hover:bg-purple-600 transition-colors shadow-lg">Confirm</button>
+                <button id="cancel-clear-btn" class="py-2 px-6 rounded-xl text-gray-600 border border-gray-300 hover:bg-gray-100 transition-colors">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.0/chart.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const landingPage = document.getElementById('landing-page');
+            const loadingPage = document.getElementById('loading-page');
+            const typingInterface = document.getElementById('typing-interface');
+            const resultsPage = document.getElementById('results-page');
+            const leaderboardPage = document.getElementById('leaderboard-page');
+            const startBtn = document.getElementById('start-btn');
+            const newTextBtn = document.getElementById('new-text-btn');
+            const changeDifficultyBtn = document.getElementById('change-difficulty-btn');
+            const restartBtn = document.getElementById('restart-btn');
+            const quitBtn = document.getElementById('quit-btn');
+            const tryAgainBtn = document.getElementById('try-again-btn');
+            const userNameInput = document.getElementById('user-name');
+            const userBranchInput = document.getElementById('user-branch');
+            const difficultySelect = document.getElementById('difficulty-select');
+            const typingTextArea = document.getElementById('typing-text-area');
+            const timerDisplay = document.getElementById('timer');
+            const wpmDisplay = document.getElementById('wpm-display');
+            const accuracyDisplay = document.getElementById('accuracy-display');
+            const resultsTitle = document.getElementById('results-title');
+            const resultsMessage = document.getElementById('results-message');
+            const finalWPM = document.getElementById('final-wpm');
+            const finalAccuracy = document.getElementById('final-accuracy');
+            const finalTime = document.getElementById('final-time');
+            const wordsTypedEl = document.getElementById('words-typed');
+            const correctWordsEl = document.getElementById('correct-words');
+            const incorrectWordsEl = document.getElementById('incorrect-words');
+            const errorsCountEl = document.getElementById('errors-count');
+            const accuracyChartCanvas = document.getElementById('accuracy-chart');
+            const aboutBtn = document.getElementById('about-btn');
+            const aboutModal = document.getElementById('about-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const leaderboardBtn = document.getElementById('leaderboard-btn');
+            const leaderboardBtnResults = document.getElementById('leaderboard-btn-results');
+            const leaderboardList = document.getElementById('leaderboard-list');
+            const leaderboardBackBtn = document.getElementById('leaderboard-back-btn');
+            const loadingBar = document.getElementById('loading-bar');
+            const errorMessage = document.getElementById('error-message');
+            
+
+            // Leaderboard clear modal elements
+            const clearBoardBtn = document.getElementById('clear-board-btn');
+            const passwordModal = document.getElementById('password-modal');
+            const passwordInput = document.getElementById('password-input');
+            const passwordError = document.getElementById('password-error');
+            const confirmClearBtn = document.getElementById('confirm-clear-btn');
+            const cancelClearBtn = document = document.getElementById('cancel-clear-btn');
+
+            // Text content for different difficulties
+            const textContent = {
+                easy: [
+                    "The quick brown fox jumps over the lazy dog.",
+                    "Programming is a valuable skill in the modern world.",
+                    "A journey of a thousand miles begins with a single step.",
+                    "The sun always shines brightest after the rain.",
+                    "Technology has changed the way we live and work.",
+                    "Reading a good book is a great way to relax.",
+                    "The ocean's waves crash against the sandy shore.",
+                    "Every new day is a chance to start all over again.",
+                    "Simple acts of kindness can make a huge difference.",
+                    "Never give up on your dreams, no matter what."
+                ],
+                medium: [
+                    "A complex labyrinth of interconnected thoughts requires careful navigation to truly understand core principles.",
+                    "The intricate design of a hummingbird's wings allows for incredible aerial acrobatics.",
+                    "Navigating the digital landscape requires a keen awareness of both opportunities and threats.",
+                    "Sustainable energy solutions are critical for the future of our planet.",
+                    "The subtle nuances of human communication are often more meaningful than the words themselves.",
+                    "Effective leadership demands a combination of strategic vision and empathetic understanding.",
+                    "Quantum mechanics presents a fascinating yet deeply counter-intuitive view of reality.",
+                    "The Renaissance era was a period of immense artistic and scientific innovation.",
+                    "Exploring ancient ruins gives us a tangible connection to history.",
+                    "The process of learning is a continuous cycle of discovery and adaptation."
+                ],
+                hard: [
+                    "The quick, brown fox jumps over the lazy dog.",
+                    "Pneumonoultramicroscopicsilicovolcanoconiosis is a word few can type correctly.",
+                    "A labyrinthine lexicon of linguistic peculiarities perplexes even the most erudite.",
+                    "The juxtaposition of disparate philosophical ideologies creates an intellectual crucible, challenging preconceived notions and fostering profound introspection.",
+                    "Unambiguously acknowledging the multifaceted implications of consequential decisions is paramount to navigating the complexities of modern governance.",
+                    "Transcending the mundane requires a conscious cultivation of novel perspectives and a profound appreciation for the ephemeral beauty of the present moment.",
+                    "The ephemeral nature of technological advancements necessitates constant adaptation and a relentless pursuit of perpetual innovation.",
+                    "A meticulous analysis of socio-economic fluctuations reveals interesting patterns and provides valuable insights for strategic financial planning.",
+                    "The serendipitous confluence of disparate events often gives rise to unprecedented opportunities for profound personal and professional growth.",
+                    "The decentralized nature of modern cryptocurrencies presents a paradigm shift in the fundamental architecture of global financial systems."
+                ]
+            };
+
+            // State variables
+            let textToType = "";
+            let originalWords = [];
+            let typedWords = [];
+            let typedCharacters = 0;
+            let errors = 0;
+            let timer;
+            let startTime;
+            let isTestActive = false;
+            let currentWordIndex = 0;
+            let accuracyChart;
+            let timeElapsedAtPause = 0;
+
+            // Helper function to get a random sentence
+            const getRandomSentence = (difficulty) => {
+                const sentences = textContent[difficulty];
+                const randomIndex = Math.floor(Math.random() * sentences.length);
+                return sentences[randomIndex];
+            };
+
+            // Helper function to format time
+            const formatTime = (seconds) => {
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = seconds % 60;
+                return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+            };
+
+            const moveArrow = () => {
+                const charSpans = Array.from(typingTextArea.children);
+                const currentCharSpan = charSpans[typedCharacters];
+                const arrow = document.querySelector('.cursor-arrow');
+                
+                if (!currentCharSpan || !arrow) {
+                    return;
+                }
+                
+                // Get the position of the character relative to the text area
+                const rect = currentCharSpan.getBoundingClientRect();
+                const textAreaRect = typingTextArea.getBoundingClientRect();
+                
+                arrow.style.left = `${rect.left - textAreaRect.left + rect.width / 2}px`;
+                arrow.style.top = `${rect.top - textAreaRect.top - 10}px`;
+            };
+
+            // Set up the typing text
+            const setupText = (text) => {
+                typedCharacters = 0;
+                errors = 0;
+                currentWordIndex = 0;
+                typedWords = [];
+
+                typingTextArea.innerHTML = '';
+                originalWords = text.split(' ');
+                typedWords = originalWords.map(() => '');
+                textToType = text;
+
+                originalWords.forEach((word, wordIndex) => {
+                    word.split('').forEach(char => {
+                        const span = document.createElement('span');
+                        span.textContent = char;
+                        span.classList.add('text-gray-200');
+                        typingTextArea.appendChild(span);
+                    });
+                    if (wordIndex < originalWords.length - 1) {
+                        const spaceSpan = document.createElement('span');
+                        spaceSpan.textContent = ' ';
+                        spaceSpan.classList.add('text-gray-200');
+                        typingTextArea.appendChild(spaceSpan);
+                    }
+                });
+
+                // Create and add the cursor arrow
+                let arrow = document.querySelector('.cursor-arrow');
+                if (!arrow) {
+                    arrow = document.createElement('div');
+                    arrow.classList.add('cursor-arrow');
+                    typingTextArea.appendChild(arrow);
+                }
+
+
+                updateStats();
+
+                // Position the arrow on the first character
+                requestAnimationFrame(moveArrow);
+            };
+            
+            // Update stats
+            const updateStats = () => {
+                const timeElapsed = (Date.now() - startTime) / 1000;
+                const wordsTypedCount = typedWords.filter(word => word.length > 0).length;
+                const totalTypedChars = typedWords.join('').length + (wordsTypedCount > 0 ? wordsTypedCount - 1 : 0);
+                const wpm = Math.floor((totalTypedChars / 5) / (timeElapsed / 60)) || 0;
+
+                const totalChars = textToType.length;
+                const accuracy = totalChars > 0 ? ((totalTypedChars - errors) / totalChars) * 100 : 100;
+
+                wpmDisplay.textContent = `WPM: ${isTestActive ? wpm : '--'}`;
+                accuracyDisplay.textContent = `Acc: ${accuracy.toFixed(1)}%`;
+            };
+            
+            const startTimer = () => {
+                if (!isTestActive || timer) return;
+                startTime = Date.now() - timeElapsedAtPause;
+                timer = setInterval(() => {
+                    const timeElapsed = Math.floor((Date.now() - startTime) / 1000);
+                    timerDisplay.textContent = formatTime(timeElapsed);
+                    updateStats();
+                }, 1000);
+            };
+
+            const pauseTimer = () => {
+                if (!timer) return;
+                clearInterval(timer);
+                timeElapsedAtPause = Date.now() - startTime;
+                timer = null;
+            };
+
+            // Start the test
+            const startTest = () => {
+                isTestActive = true;
+                typedCharacters = 0;
+                errors = 0;
+                currentWordIndex = 0;
+                timeElapsedAtPause = 0;
+                clearInterval(timer);
+                timer = null;
+                timerDisplay.textContent = '00:00';
+
+                landingPage.classList.add('hidden', 'opacity-0');
+                typingInterface.classList.add('hidden', 'opacity-0');
+                resultsPage.classList.add('hidden', 'opacity-0');
+                leaderboardPage.classList.add('hidden', 'opacity-0');
+                loadingPage.classList.remove('hidden');
+                setTimeout(() => loadingPage.classList.remove('opacity-0'), 10);
+
+                let countdown = 10;
+                const countdownInterval = setInterval(() => {
+                    loadingBar.style.width = `${(10 - countdown + 1) * 10}%`;
+                    countdown--;
+                    if (countdown < 0) {
+                        clearInterval(countdownInterval);
+                        loadingPage.classList.add('hidden', 'opacity-0');
+                        typingInterface.classList.remove('hidden');
+                        setTimeout(() => typingInterface.classList.remove('opacity-0'), 10);
+                        setupText(getRandomSentence(difficultySelect.value));
+                        typingTextArea.focus();
+                        startTime = Date.now();
+                        startTimer();
+                    }
+                }, 1000);
+            };
+            
+            // End the test and show results
+            const endTest = () => {
+                isTestActive = false;
+                clearInterval(timer);
+                typingInterface.classList.add('hidden', 'opacity-0');
+                resultsPage.classList.remove('hidden');
+                setTimeout(() => resultsPage.classList.remove('opacity-0'), 10);
+                
+                // Calculate final results
+                const timeElapsed = Math.floor((Date.now() - startTime) / 1000);
+                const totalTypedChars = typedWords.join('').length;
+                const finalWPMValue = Math.floor((totalTypedChars / 5) / (timeElapsed / 60)) || 0;
+                const finalAccuracyValue = totalTypedChars > 0 ? ((totalTypedChars - errors) / totalTypedChars) * 100 : 100;
+                
+                let correctWords = 0;
+                let incorrectWords = 0;
+                
+                for (let i = 0; i < originalWords.length; i++) {
+                    // Normalize for comparison
+                    const typed = typedWords[i].trim();
+                    const original = originalWords[i].trim();
+                    if (typed === original) {
+                        correctWords++;
+                    } else {
+                        incorrectWords++;
+                    }
+                }
+                
+                // Update results page
+                resultsTitle.textContent = `Test Complete!`;
+                
+                const userName = userNameInput.value || 'Typist';
+                const userBranch = userBranchInput.value || 'the unknown branch';
+
+                const userNameSpan = document.createElement('span');
+                userNameSpan.textContent = userName;
+                userNameSpan.classList.add('text-purple-500');
+
+                const userBranchSpan = document.createElement('span');
+                userBranchSpan.textContent = userBranch;
+                userBranchSpan.classList.add('text-purple-500');
+
+                resultsMessage.textContent = `Great job, `;
+                resultsMessage.appendChild(userNameSpan);
+                resultsMessage.innerHTML += ` from `;
+                resultsMessage.appendChild(userBranchSpan);
+                resultsMessage.innerHTML += `! Keep practicing to improve your speed and accuracy.`;
+
+                finalWPM.textContent = finalWPMValue;
+                finalAccuracy.textContent = `${finalAccuracyValue.toFixed(1)}%`;
+                finalTime.textContent = formatTime(timeElapsed);
+                wordsTypedEl.textContent = originalWords.length;
+                correctWordsEl.textContent = correctWords;
+                incorrectWordsEl.textContent = incorrectWords;
+                errorsCountEl.textContent = errors;
+
+                // Save result to local storage
+                saveToLeaderboard(userName, userBranch, finalWPMValue, finalAccuracyValue);
+
+                // Create or update chart
+                if (accuracyChart) {
+                    accuracyChart.destroy();
+                }
+                const ctx = accuracyChartCanvas.getContext('2d');
+                accuracyChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Correct', 'Incorrect'],
+                        datasets: [{
+                            data: [finalAccuracyValue, 100 - finalAccuracyValue],
+                            backgroundColor: ['#4ade80', '#f87171'],
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        cutout: '80%',
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                enabled: true
+                            }
+                        }
+                    }
+                });
+            };
+
+            // Reset the test to the beginning
+            const resetTest = () => {
+                isTestActive = false;
+                clearInterval(timer);
+                typingInterface.classList.add('hidden', 'opacity-0');
+                resultsPage.classList.add('hidden', 'opacity-0');
+                leaderboardPage.classList.add('hidden', 'opacity-0');
+                landingPage.classList.remove('hidden');
+                setTimeout(() => landingPage.classList.remove('opacity-0'), 10);
+                timerDisplay.textContent = '00:00';
+                wpmDisplay.textContent = 'WPM: --';
+                accuracyDisplay.textContent = 'Acc: --%';
+                typedCharacters = 0;
+                errors = 0;
+                userNameInput.value = '';
+                userBranchInput.value = '';
+                typingTextArea.innerHTML = '';
+                timeElapsedAtPause = 0;
+            };
+
+            // Leaderboard functions
+            const saveToLeaderboard = (name, branch, wpm, accuracy) => {
+                const leaderboard = getLeaderboard();
+                const score = wpm * (accuracy / 100);
+                leaderboard.push({ name, branch, wpm, accuracy, score });
+                localStorage.setItem('typerFlowLeaderboard', JSON.stringify(leaderboard));
+            };
+
+            const getLeaderboard = () => {
+                const leaderboardString = localStorage.getItem('typerFlowLeaderboard');
+                return leaderboardString ? JSON.parse(leaderboardString) : [];
+            };
+
+            const displayLeaderboard = () => {
+                const leaderboard = getLeaderboard();
+                leaderboard.sort((a, b) => b.score - a.score); // Sort descending by score
+
+                leaderboardList.innerHTML = '';
+                if (leaderboard.length === 0) {
+                    const noScoreRow = document.createElement('tr');
+                    noScoreRow.innerHTML = `<td colspan="6" class="p-4 text-center text-gray-400">No scores yet. Be the first!</td>`;
+                    leaderboardList.appendChild(noScoreRow);
+                } else {
+                    leaderboard.forEach((entry, index) => {
+                        const rank = index + 1;
+                        const rankDisplay = rank === 1 ? '🥇' : rank;
+                        const row = document.createElement('tr');
+                        row.classList.add('hover:bg-gray-700', 'transition-colors');
+                        row.innerHTML = `
+                            <td class="p-4">${rankDisplay}</td>
+                            <td class="p-4">${entry.name}</td>
+                            <td class="p-4 hidden md:table-cell">${entry.branch}</td>
+                            <td class="p-4 font-bold text-purple-400">${entry.wpm}</td>
+                            <td class="p-4">${entry.accuracy.toFixed(1)}%</td>
+                            <td class="p-4">${entry.score.toFixed(1)}</td>
+                        `;
+                        leaderboardList.appendChild(row);
+                    });
+                }
+            };
+
+            const showLeaderboardPage = () => {
+                landingPage.classList.add('hidden', 'opacity-0');
+                typingInterface.classList.add('hidden', 'opacity-0');
+                resultsPage.classList.add('hidden', 'opacity-0');
+                leaderboardPage.classList.remove('hidden');
+                setTimeout(() => leaderboardPage.classList.remove('opacity-0'), 10);
+                displayLeaderboard();
+            };
+
+            const clearLeaderboard = () => {
+                localStorage.removeItem('typerFlowLeaderboard');
+                displayLeaderboard();
+                passwordModal.classList.add('hidden');
+            };
+
+            // Event Listeners
+            startBtn.addEventListener('click', () => {
+                if (userNameInput.value.trim() === '' || userBranchInput.value.trim() === '') {
+                    errorMessage.classList.remove('hidden');
+                    return;
+                } else {
+                    errorMessage.classList.add('hidden');
+                }
+                startTest();
+            });
+            tryAgainBtn.addEventListener('click', () => {
+                loadingPage.classList.add('hidden', 'opacity-0');
+                startTestAfterDelay();
+            });
+            restartBtn.addEventListener('click', () => {
+                loadingPage.classList.add('hidden', 'opacity-0');
+                startTestAfterDelay();
+            });
+            quitBtn.addEventListener('click', resetTest);
+            newTextBtn.addEventListener('click', () => {
+                loadingPage.classList.add('hidden', 'opacity-0');
+                startTestAfterDelay();
+            });
+            changeDifficultyBtn.addEventListener('click', () => {
+                resetTest();
+            });
+
+            const startTestAfterDelay = () => {
+                isTestActive = true;
+                typedCharacters = 0;
+                errors = 0;
+                currentWordIndex = 0;
+                timeElapsedAtPause = 0;
+                clearInterval(timer);
+                timer = null;
+                timerDisplay.textContent = '00:00';
+                
+                landingPage.classList.add('hidden', 'opacity-0');
+                typingInterface.classList.remove('hidden');
+                setTimeout(() => typingInterface.classList.remove('opacity-0'), 10);
+                
+                setupText(getRandomSentence(difficultySelect.value));
+                typingTextArea.focus();
+                startTime = Date.now();
+                startTimer();
+            }
+
+            typingTextArea.addEventListener('focus', () => {
+                if (isTestActive) {
+                    startTimer();
+                }
+            });
+
+            typingTextArea.addEventListener('blur', () => {
+                if (isTestActive) {
+                    pauseTimer();
+                }
+            });
+
+            typingTextArea.addEventListener('keydown', (e) => {
+                if (!isTestActive) return;
+                
+                const charSpans = Array.from(typingTextArea.children);
+                
+                if (e.key === 'Backspace') {
+                    e.preventDefault();
+                    if (typedCharacters > 0) {
+                        const prevCharSpan = charSpans[typedCharacters - 1];
+                        prevCharSpan.classList.remove('text-green-500', 'text-red-500');
+                        prevCharSpan.classList.add('text-gray-200');
+                        typedCharacters--;
+                        
+                        // Update typedWords and currentWordIndex
+                        let spaceCount = 0;
+                        let lastSpaceIndex = -1;
+                        for (let i = 0; i < typedCharacters; i++) {
+                            if (charSpans[i].textContent === ' ') {
+                                spaceCount++;
+                                lastSpaceIndex = i;
+                            }
+                        }
+                        currentWordIndex = spaceCount;
+                        typedWords[currentWordIndex] = textToType.substring(lastSpaceIndex + 1, typedCharacters);
+                    }
+                    moveArrow();
+                    return;
+                }
+                
+                // Prevent unwanted key presses
+                if (e.ctrlKey || e.altKey || e.metaKey || e.key.length > 1) {
+                    return;
+                }
+
+                // Prevent scrolling on spacebar
+                if (e.key === ' ' && typedCharacters > 0) {
+                    e.preventDefault();
+                }
+
+                const expectedChar = charSpans[typedCharacters]?.textContent;
+                
+                if (expectedChar === undefined) {
+                    endTest();
+                    return;
+                }
+                
+                // Handle correct and incorrect characters
+                if (e.key === expectedChar) {
+                    charSpans[typedCharacters].classList.remove('text-gray-200');
+                    charSpans[typedCharacters].classList.add('text-green-500');
+                } else {
+                    charSpans[typedCharacters].classList.remove('text-gray-200');
+                    charSpans[typedCharacters].classList.add('text-red-500');
+                    errors++;
+                }
+
+                if (e.key === ' ') {
+                    typedWords[currentWordIndex] = typedWords[currentWordIndex].trim();
+                    currentWordIndex++;
+                } else {
+                    typedWords[currentWordIndex] += e.key;
+                }
+
+                typedCharacters++;
+                
+                if (typedCharacters >= charSpans.length) {
+                    endTest();
+                }
+
+                moveArrow();
+                updateStats();
+            });
+
+            // Focus the typing area when clicking anywhere on it
+            typingTextArea.addEventListener('click', () => {
+                typingTextArea.focus();
+            });
+            
+            // Modal event listeners
+            aboutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                aboutModal.classList.remove('hidden');
+            });
+
+            closeModalBtn.addEventListener('click', () => {
+                aboutModal.classList.add('hidden');
+            });
+
+            aboutModal.addEventListener('click', (e) => {
+                if (e.target === aboutModal) {
+                    aboutModal.classList.add('hidden');
+                }
+            });
+
+            leaderboardBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                showLeaderboardPage();
+            });
+
+            leaderboardBtnResults.addEventListener('click', showLeaderboardPage);
+            leaderboardBackBtn.addEventListener('click', () => {
+                resetTest();
+            });
+            
+            // Clear leaderboard logic
+            clearBoardBtn.addEventListener('click', () => {
+                passwordModal.classList.remove('hidden');
+                passwordInput.value = '';
+                passwordError.classList.add('hidden');
+            });
+
+            confirmClearBtn.addEventListener('click', () => {
+                const enteredPassword = passwordInput.value;
+                if (enteredPassword === "sai2005") {
+                    clearLeaderboard();
+                } else {
+                    passwordError.classList.remove('hidden');
+                }
+            });
+
+            cancelClearBtn.addEventListener('click', () => {
+                passwordModal.classList.add('hidden');
+            });
+
+            passwordModal.addEventListener('click', (e) => {
+                if (e.target === passwordModal) {
+                    passwordModal.classList.add('hidden');
+                }
+            });
+            
+            // Initial setup
+            setupText(getRandomSentence(difficultySelect.value));
+        });
+    </script>
+
+</body>
+</html>
